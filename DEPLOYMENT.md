@@ -75,7 +75,7 @@ Configure these variables in your hosting provider's dashboard for each project.
 
 Apply the Prisma migrations before enabling payments. Enable USD KHQR and international card acceptance on the PayWay merchant profile. Register the API origin or egress IP and callback URL with PayWay as required. Verify a sandbox payment for each method, including the callback and ticket issuance, before switching credentials. Keep hold reconciliation scheduled on serverless deployments. Review approved PayWay payments logged for manual reconciliation against the merchant portal.
 
-For local development without a PayWay account, set `ALLOW_PAYMENT_SIMULATION=true` on the API and `VITE_ALLOW_PAYMENT_SIMULATION=true` on the web app. The simulator requires a non-production API with PayWay unconfigured.
+To use mock checkout, set `ALLOW_PAYMENT_SIMULATION=true` on the API and build the web app with `VITE_ALLOW_PAYMENT_SIMULATION=true`. The API exposes the simulator only while PayWay is unconfigured. Simulated payments issue real tickets in the deployment without charging the customer. To return to live checkout, disable both flags, configure PayWay, and redeploy the API and web app.
 
 > [!CAUTION]
 > Never put `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, or `QR_SIGNING_SECRET` in frontend (`apps/web` or `apps/scanner`) environment settings. Frontend bundles are public.

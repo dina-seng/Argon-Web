@@ -86,7 +86,7 @@ function BookingPayment({ id, initial }: {
   const [attempt, setAttempt] = useState(0);
   const [openingCard, setOpeningCard] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<'KHQR' | 'CARD'>();
-  const simulationEnabled = import.meta.env.DEV && import.meta.env.VITE_ALLOW_PAYMENT_SIMULATION === 'true';
+  const simulationEnabled = import.meta.env.VITE_ALLOW_PAYMENT_SIMULATION === 'true';
 
   const handleSimulatePayment = async () => {
     if (!id || simulating) return;
