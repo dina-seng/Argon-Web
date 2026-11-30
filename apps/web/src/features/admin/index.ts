@@ -25,6 +25,15 @@ export type {
   AdminBookingItem,
 } from './TransactionOverridesView';
 
+export { PaymentReconciliationView } from './PaymentReconciliationView';
+export type {
+  PaymentReconciliationViewProps,
+  ReconciliationItem,
+  ReconciliationState,
+  ReconciliationIssue,
+  PaginatedReconciliationResponse,
+} from './PaymentReconciliationView';
+
 export { AuditLogsView } from './AuditLogsView';
 export type {
   AuditLogsViewProps,

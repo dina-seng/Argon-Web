@@ -34,6 +34,7 @@ import {
   TransactionOverridesView,
   AuditLogsView,
   SystemHealthView,
+  PaymentReconciliationView,
 } from './features/admin';
 
 /**
@@ -127,6 +128,7 @@ export default function AppRoutes() {
         <Route path="/admin/events" element={<AdminEventsView />} />
         <Route path="/admin/bookings" element={<TransactionOverridesView />} />
         <Route path="/admin/transactions" element={<Navigate to="/admin/bookings" replace />} />
+        <Route path="/admin/payments" element={<PaymentReconciliationView />} />
         <Route path="/admin/users" element={<UserManagementView />} />
         <Route path="/admin/audit" element={<AuditLogsView />} />
         <Route path="/admin/system" element={<SystemHealthView />} />
