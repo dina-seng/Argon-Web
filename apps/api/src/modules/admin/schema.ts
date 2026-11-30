@@ -82,6 +82,23 @@ export const toggleUserSuspensionBodySchema = z.object({
   reason: z.string().optional(),
 });
 
+export const RECONCILIATION_STATES = ['PENDING', 'SETTLED', 'MISMATCHED'] as const;
+export const RECONCILIATION_ISSUES = [
+  'PAID_WITHOUT_GATEWAY_REF',
+  'TICKET_COUNT_MISMATCH',
+  'AMOUNT_MISMATCH',
+  'PAYMENT_NOT_SETTLED',
+  'STUCK_PENDING',
+] as const;
+
+export const reconciliationQuerySchema = z.object({
+  state: z.enum(RECONCILIATION_STATES).optional(),
+  issue: z.enum(RECONCILIATION_ISSUES).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export type UpdateUserRoleParams = z.infer<typeof updateUserRoleParamsSchema>;
 export type UpdateUserRoleBody = z.infer<typeof updateUserRoleBodySchema>;
 export type UserDetailsParams = z.infer<typeof userDetailsParamsSchema>;
@@ -97,3 +114,4 @@ export type UpdateAdminEventStatusParams = z.infer<typeof updateAdminEventStatus
 export type UpdateAdminEventStatusBody = z.infer<typeof updateAdminEventStatusBodySchema>;
 export type ManualCheckInOverrideParams = z.infer<typeof manualCheckInOverrideParamsSchema>;
 export type GetPlatformOverviewQuery = z.infer<typeof getPlatformOverviewQuerySchema>;
+export type ReconciliationQuery = z.infer<typeof reconciliationQuerySchema>;

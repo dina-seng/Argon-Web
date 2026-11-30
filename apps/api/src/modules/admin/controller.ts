@@ -19,8 +19,10 @@ import type {
   ToggleUserSuspensionParams,
   ToggleUserSuspensionBody,
   GetPlatformOverviewQuery,
+  ReconciliationQuery,
 } from './schema.js';
 import * as adminService from './service.js';
+import { listPaymentReconciliation } from './reconciliation.js';
 
 export async function getPlatformOverviewController(
   req: FastifyRequest<{ Querystring: GetPlatformOverviewQuery }>,
@@ -190,5 +192,13 @@ export async function toggleUserSuspensionController(
     req.body.reason,
     req.server
   );
+  reply.status(200).send(result);
+}
+
+export async function listPaymentReconciliationController(
+  req: FastifyRequest<{ Querystring: ReconciliationQuery }>,
+  reply: FastifyReply
+): Promise<void> {
+  const result = await listPaymentReconciliation(req.server.prisma, req.query);
   reply.status(200).send(result);
 }

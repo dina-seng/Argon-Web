@@ -21,6 +21,7 @@ import {
   toggleUserSuspensionParamsSchema,
   toggleUserSuspensionBodySchema,
   getPlatformOverviewQuerySchema,
+  reconciliationQuerySchema,
 } from './schema.js';
 import {
   getPlatformOverviewController,
@@ -36,6 +37,7 @@ import {
   getSystemHealthController,
   getUserDetailsController,
   toggleUserSuspensionController,
+  listPaymentReconciliationController,
 } from './controller.js';
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -118,6 +120,13 @@ export async function adminRoutes(app: FastifyInstance) {
     schema: { params: manualCheckInOverrideParamsSchema },
     preHandler: adminPreHandlers,
     handler: manualCheckInOverrideController,
+  });
+
+  // 4b. Payment reconciliation dashboard (read-only)
+  app.get('/payments/reconciliation', {
+    schema: { querystring: reconciliationQuerySchema },
+    preHandler: adminPreHandlers,
+    handler: listPaymentReconciliationController,
   });
 
   // 5. Audit Logs
