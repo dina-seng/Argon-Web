@@ -18,8 +18,32 @@ export interface CreateBookingInput {
   quantity: number;
 }
 
+const MAX_SERIALIZATION_ATTEMPTS = 4;
+
+/** Postgres aborts a Serializable transaction that conflicts with a concurrent one. */
+function isSerializationFailure(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const { code, meta } = err as { code?: string; meta?: { code?: string } };
+  return code === 'P2034' || (code === 'P2010' && meta?.code === '40001');
+}
+
+/** Retry a Serializable transaction on conflict; give the caller a clean 409 if it keeps losing. */
+async function withSerializationRetry<T>(run: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (err) {
+      if (!isSerializationFailure(err)) throw err;
+      if (attempt >= MAX_SERIALIZATION_ATTEMPTS) {
+        throw Object.assign(new Error('Too many bookings at once. Please try again.'), { statusCode: 409 });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25 * attempt + Math.floor(Math.random() * 25)));
+    }
+  }
+}
+
 export async function createBooking(app: FastifyInstance, input: CreateBookingInput): Promise<unknown> {
-  const booking = await app.prisma.$transaction(async (tx) => {
+  const booking = await withSerializationRetry(() => app.prisma.$transaction(async (tx) => {
     const tier = await tx.ticketTier.findUnique({ where: { id: input.tierId } });
     if (!tier || tier.eventId !== input.eventId) {
       const err = Object.assign(new Error('Ticket tier not found'), { statusCode: 404 });
@@ -57,7 +81,7 @@ export async function createBooking(app: FastifyInstance, input: CreateBookingIn
     });
 
     return newBooking;
-  }, { isolationLevel: 'Serializable' });
+  }, { isolationLevel: 'Serializable' }));
 
   if (app.redis && typeof app.redis.set === 'function') {
     await app.redis.set(`hold:${booking.id}`, '1', 'EX', HOLD_TTL_SECONDS).catch(() => {});
