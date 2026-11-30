@@ -587,13 +587,24 @@ export async function refundBooking(
       throw new HttpError(400, `Cannot refund booking with status ${booking.status}`);
     }
 
-    await tx.booking.update({
-      where: { id: bookingId },
+    // A ticket that was already scanned at the gate has been used: the order is not eligible.
+    if (booking.tickets.some((t) => t.status === TicketStatus.CHECKED_IN)) {
+      throw new HttpError(409, 'Cannot refund a booking with checked-in tickets');
+    }
+
+    // Only one request may move PAID -> REFUNDED. A concurrent duplicate sees count 0
+    // and stops here, so soldCount and the audit trail are changed exactly once.
+    const { count } = await tx.booking.updateMany({
+      where: { id: bookingId, status: 'PAID' },
       data: { status: 'REFUNDED' },
     });
 
-    await tx.ticket.updateMany({
-      where: { bookingId: booking.id },
+    if (count === 0) {
+      throw new HttpError(409, 'Booking was already refunded or changed by another request');
+    }
+
+    const revoked = await tx.ticket.updateMany({
+      where: { bookingId: booking.id, status: TicketStatus.ACTIVE },
       data: { status: TicketStatus.REVOKED },
     });
 
@@ -610,7 +621,15 @@ export async function refundBooking(
         action: 'BOOKING_REFUNDED',
         entity: 'Booking',
         entityId: bookingId,
-        metadata: { reason: 'Admin manual refund' },
+        metadata: {
+          reason: 'Admin manual refund',
+          previousStatus: 'PAID',
+          quantity: booking.quantity,
+          ticketsRevoked: revoked.count,
+          amount: booking.paymentAmount?.toString() ?? null,
+          paymentReference: booking.paymentReference,
+          gatewayTransactionId: booking.gatewayTransactionId,
+        },
       },
     });
 
